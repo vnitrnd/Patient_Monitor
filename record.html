@@ -5,669 +5,162 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Record - Patient Monitor System</title>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.default.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
     <script src="symptoms_list.js"></script>
-
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-
-    <style>
-        :root {
-            --primary: #0ea5e9;
-            --primary-dark: #0284c7;
-            --accent: #0f172a;
-            --bg: #f8fafc;
-            --surface: #ffffff;
-            --border: #e2e8f0;
-            --error: #ef4444;
-            --success: #10b981;
-            --warning: #f59e0b;
-            --text-main: #334155;
-            --text-light: #64748b;
-        }
-
-        [data-theme="dark"] {
-            --primary: #38bdf8;
-            --primary-dark: #0ea5e9;
-            --accent: #e2e8f0;
-            --bg: #0f172a;
-            --surface: #1e293b;
-            --border: #334155;
-            --text-main: #cbd5e1;
-            --text-light: #94a3b8;
-        }
-
-        [data-theme="dark"] .institute-logo {
-            filter: brightness(1.2) contrast(1.1);
-        }
-
-        [data-theme="dark"] input,
-        [data-theme="dark"] select,
-        [data-theme="dark"] textarea {
-            background: #1e293b;
-            color: #cbd5e1;
-            border-color: #334155;
-        }
-
-        [data-theme="dark"] input:focus,
-        [data-theme="dark"] select:focus,
-        [data-theme="dark"] textarea:focus {
-            background: #0f172a;
-        }
-
-        [data-theme="dark"] .badge.off {
-            background: #450a0a;
-            color: #fca5a5;
-        }
-
-        [data-theme="dark"] .badge.on {
-            background: #064e3b;
-            color: #6ee7b7;
-        }
-
-        [data-theme="dark"] .timer-box {
-            background: #0f172a;
-            color: #38bdf8;
-            border-color: #334155;
-        }
-
-        [data-theme="dark"] .locked-input {
-            background-color: #0f172a !important;
-            color: #64748b !important;
-        }
-
-        [data-theme="dark"] .ts-control {
-            background: #1e293b !important;
-            border-color: #334155 !important;
-            color: #cbd5e1 !important;
-        }
-
-        [data-theme="dark"] .ts-dropdown {
-            background: #1e293b !important;
-            border-color: #334155 !important;
-            color: #cbd5e1 !important;
-        }
-
-        [data-theme="dark"] .ts-dropdown .option.active {
-            background: #0f172a !important;
-        }
-
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: 'Inter', sans-serif;
-            background: var(--bg);
-            color: var(--text-main);
-            margin: 0;
-            padding: 0;
-            height: 100vh;
-            display: flex;
-            flex-direction: column;
-        }
-
-        /* ==================== HEADER ==================== */
-        .app-header {
-            background: var(--surface);
-            border-bottom: 1px solid var(--border);
-            padding: 10px 30px;
-            display: flex;
-            align-items: center;
-            gap: 20px;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-            flex-shrink: 0;
-            height: 60px;
-        }
-
-        .logo-container {
-            height: 45px;
-            width: 45px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .institute-logo {
-            max-height: 100%;
-            max-width: 100%;
-            object-fit: contain;
-        }
-
-        .header-titles {
-            display: flex;
-            flex-direction: column;
-        }
-
-        .institute-name {
-            margin: 0;
-            font-size: 1.1rem;
-            font-weight: 700;
-            color: var(--accent);
-            text-transform: uppercase;
-        }
-
-        .app-name {
-            margin: 0;
-            font-size: 0.8rem;
-            color: var(--text-light);
-            font-weight: 500;
-        }
-
-        .header-nav {
-            margin-left: auto;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .header-nav-btn {
-            background: none;
-            border: 1px solid var(--border);
-            padding: 6px 14px;
-            border-radius: 6px;
-            font-size: 0.8rem;
-            font-weight: 600;
-            cursor: pointer;
-            color: var(--text-light);
-            transition: all 0.2s;
-            text-decoration: none;
-            font-family: inherit;
-        }
-
-        .header-nav-btn:hover {
-            border-color: var(--primary);
-            color: var(--primary);
-        }
-
-        /* ==================== LAYOUT ==================== */
-        .layout-container {
-            display: grid;
-            grid-template-columns: 350px 1fr;
-            gap: 20px;
-            padding: 20px;
-            height: calc(100vh - 80px);
-            box-sizing: border-box;
-            overflow: hidden;
-        }
-
-        .sidebar {
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 20px;
-            overflow-y: auto;
-            display: flex;
-            flex-direction: column;
-            gap: 15px;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
-        }
-
-        .form-header {
-            margin: 0 0 10px 0;
-            font-size: 1rem;
-            font-weight: 700;
-            color: var(--accent);
-            padding-bottom: 10px;
-            border-bottom: 2px solid var(--bg);
-        }
-
-        .input-group {
-            margin-bottom: 15px;
-        }
-
-        label {
-            display: block;
-            margin-bottom: 5px;
-            font-size: 0.75rem;
-            font-weight: 700;
-            color: var(--text-light);
-            text-transform: uppercase;
-        }
-
-        label.required::after {
-            content: " *";
-            color: var(--error);
-        }
-
-        input,
-        select,
-        textarea {
-            width: 100%;
-            padding: 8px;
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            font-family: inherit;
-            font-size: 0.9rem;
-            background: #f8fafc;
-            box-sizing: border-box;
-        }
-
-        input:focus,
-        select:focus,
-        textarea:focus {
-            outline: none;
-            border-color: var(--primary);
-            background: white;
-        }
-
-        .ts-control {
-            border-color: var(--border);
-            background: #f8fafc;
-            border-radius: 6px;
-            padding: 8px;
-        }
-
-        .main-content {
-            display: flex;
-            flex-direction: column;
-            gap: 15px;
-            overflow-y: auto;
-        }
-
-        .control-bar {
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 10px 15px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 10px;
-            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
-        }
-
-        .control-group-left,
-        .control-group-right {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        button {
-            padding: 8px 16px;
-            border: none;
-            border-radius: 6px;
-            font-weight: 600;
-            cursor: pointer;
-            font-size: 0.85rem;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            white-space: nowrap;
-            font-family: inherit;
-        }
-
-        button:disabled {
-            opacity: 0.6;
-            cursor: not-allowed;
-            filter: grayscale(1);
-        }
-
-        .btn-connect {
-            background: var(--primary);
-            color: white;
-        }
-
-        .conn-select {
-            padding: 8px 10px;
-            border-radius: 6px;
-            border: 1px solid var(--border);
-            background: var(--surface);
-            color: inherit;
-            font-size: 0.85rem;
-            font-family: inherit;
-            font-weight: 600;
-            cursor: pointer;
-        }
-
-        .conn-select:disabled {
-            opacity: 0.6;
-            cursor: not-allowed;
-            filter: grayscale(1);
-        }
-
-        .btn-disconnect {
-            background: var(--error);
-            color: white;
-            display: none;
-        }
-
-        .btn-record {
-            background: var(--success);
-            color: white;
-        }
-
-        .btn-save {
-            background: var(--accent);
-            color: white;
-        }
-
-        .timer-box {
-            background: #f1f5f9;
-            padding: 5px 12px;
-            border-radius: 6px;
-            font-family: 'Monaco', 'Consolas', monospace;
-            font-weight: 700;
-            font-size: 1.1rem;
-            color: var(--accent);
-            border: 1px solid var(--border);
-        }
-
-        .badge {
-            padding: 4px 10px;
-            border-radius: 20px;
-            font-size: 0.75rem;
-            font-weight: 700;
-        }
-
-        .badge.off {
-            background: #fee2e2;
-            color: #991b1b;
-        }
-
-        .badge.on {
-            background: #dcfce7;
-            color: #166534;
-        }
-
-        .validation-msg {
-            font-size: 0.75em;
-            color: var(--error);
-            margin-left: 10px;
-            display: none;
-        }
-
-        .graphs-container {
-            display: flex;
-            flex-direction: column;
-            gap: 5px;
-        }
-
-        .graph-card {
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 10px;
-            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-        }
-
-        .graph-title {
-            margin: 0 0 5px 0;
-            font-size: 0.85rem;
-            font-weight: 600;
-            color: var(--text-light);
-            display: flex;
-            justify-content: space-between;
-        }
-
-        canvas {
-            width: 100%;
-            height: 150px;
-        }
-
-        .locked-input {
-            background-color: #e2e8f0;
-            color: #94a3b8;
-            cursor: not-allowed;
-        }
-
-        .toggle-container {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            font-size: 0.75rem;
-            font-weight: 700;
-            color: var(--text-light);
-            text-transform: uppercase;
-            margin-right: 15px;
-        }
-
-        .switch {
-            position: relative;
-            display: inline-block;
-            width: 36px;
-            height: 20px;
-        }
-
-        .switch input {
-            opacity: 0;
-            width: 0;
-            height: 0;
-        }
-
-        .slider {
-            position: absolute;
-            cursor: pointer;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background-color: var(--text-light);
-            transition: .4s;
-            border-radius: 20px;
-        }
-
-        .slider:before {
-            position: absolute;
-            content: "";
-            height: 14px;
-            width: 14px;
-            left: 3px;
-            bottom: 3px;
-            background-color: white;
-            transition: .4s;
-            border-radius: 50%;
-        }
-
-        input:checked+.slider {
-            background-color: var(--primary);
-        }
-
-        input:checked+.slider:before {
-            transform: translateX(16px);
-        }
-
-        /* ==================== RESPONSIVE ==================== */
-        @media (max-width: 768px) {
-            .app-header {
-                padding: 8px 12px;
-                gap: 10px;
-                height: auto;
-                min-height: 56px;
-            }
-            .institute-name {
-                font-size: 0.75rem;
-            }
-            .app-name {
-                font-size: 0.65rem;
-            }
-            .logo-container {
-                height: 32px;
-                width: 32px;
-            }
-            .layout-container {
-                grid-template-columns: 1fr;
-                padding: 12px;
-                height: auto;
-                overflow: visible;
-            }
-            .sidebar {
-                max-height: 50vh;
-            }
-            .control-bar {
-                flex-direction: column;
-                align-items: stretch;
-            }
-            .control-group-left,
-            .control-group-right {
-                flex-wrap: wrap;
-                justify-content: center;
-            }
-            button {
-                font-size: 0.75rem;
-                padding: 6px 10px;
-            }
-            .timer-box {
-                font-size: 0.9rem;
-            }
-            canvas {
-                height: 120px;
-            }
-            .header-nav {
-                margin-left: 0;
-            }
-        }
-
-        @media (max-width: 480px) {
-            .institute-name {
-                font-size: 0.65rem;
-            }
-            .app-name {
-                font-size: 0.6rem;
-            }
-            .app-header {
-                padding: 6px 10px;
-                gap: 8px;
-            }
-            .logo-container {
-                height: 28px;
-                width: 28px;
-            }
-            .layout-container {
-                padding: 8px;
-                gap: 10px;
-            }
-            .sidebar {
-                padding: 12px;
-            }
-            .control-group-left,
-            .control-group-right {
-                gap: 6px;
-            }
-            .toggle-container {
-                margin-right: 0;
-            }
-        }
-    </style>
+    <script src="common.js"></script>
 </head>
 
 <body>
-
-    <!-- ==================== HEADER ==================== -->
     <header class="app-header">
-        <a href="index.html" style="display:flex;align-items:center;gap:20px;text-decoration:none;color:inherit;">
-            <div class="logo-container">
-                <img src="vnit.jpg" alt="Logo" class="institute-logo"
-                    onerror="this.src='https://placehold.co/100x100?text=LOGO'">
-            </div>
-            <div class="header-titles">
-                <h1 class="institute-name">Visvesvaraya National Institute of Technology, Nagpur</h1>
-                <h2 class="app-name">Patient Monitor System — Record Mode</h2>
-            </div>
+        <a class="brand" href="index.html">
+            <img src="vnit.jpg" alt="VNIT logo" onerror="this.style.visibility='hidden'">
+            <span class="brand-text">
+                <span class="brand-title">Patient Monitor System</span>
+                <span class="brand-sub">Visvesvaraya National Institute of Technology, Nagpur</span>
+            </span>
         </a>
-        <div class="header-nav">
-            <button id="themeToggle" onclick="toggleTheme()" class="header-nav-btn" title="Toggle dark mode">🌙</button>
-        </div>
+        <nav class="header-nav" aria-label="Mode">
+            <div class="seg">
+                <a href="record.html" aria-current="page">Record</a>
+                <a href="replay.html">Replay</a>
+            </div>
+            <button class="icon-btn theme-toggle" onclick="toggleTheme()" title="Switch light or dark theme" aria-label="Switch light or dark theme">
+                <svg class="icon moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
+                <svg class="icon sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+            </button>
+        </nav>
     </header>
 
-    <!-- ==================== RECORD VIEW ==================== -->
-    <div class="layout-container">
-        <aside class="sidebar">
-            <h3 class="form-header">📋 Patient Config</h3>
+    <div class="layout" id="layout" data-drawer="open">
+        <aside class="drawer" id="drawer" aria-label="Patient details">
+            <div class="drawer-inner">
+                <h2 class="drawer-title">Patient details</h2>
 
-            <div class="input-group">
-                <label class="required">Patient Name</label>
-                <input type="text" id="patientName" class="auto-save" value="Enter Name">
-            </div>
-
-            <div class="input-group">
-                <label class="required">Doctor Name</label>
-                <input type="text" id="doctorName" class="auto-save" value="Dr. Name">
-            </div>
-
-            <div class="input-group">
-                <label class="required">Date</label>
-                <input type="date" id="DOB" class="auto-save">
-            </div>
-
-            <div class="input-group">
-                <label class="required">Age</label>
-                <input type="number" id="age" class="auto-save" value="35">
-            </div>
-
-            <div class="input-group">
-                <label class="required">Sex</label>
-                <select id="sex" class="auto-save">
-                    <option value="" disabled selected>-- Select --</option>
-                    <option value="Male">Male</option>
-                    <option value="Female">Female</option>
-                    <option value="Other">Other</option>
-                </select>
-            </div>
-
-            <div class="input-group">
-                <label>Symptoms</label>
-                <select id="symptoms" class="auto-save" multiple placeholder="Select Symptoms..."></select>
-            </div>
-
-            <div class="input-group">
-                <label>Observation Notes</label>
-                <textarea id="notes" class="auto-save" rows="3" placeholder="Clinical notes..."></textarea>
+                <div class="field">
+                    <label class="required" for="patientName">Patient name</label>
+                    <input type="text" id="patientName" class="auto-save" placeholder="Full name" autocomplete="off">
+                </div>
+                <div class="field">
+                    <label class="required" for="doctorName">Doctor name</label>
+                    <input type="text" id="doctorName" class="auto-save" placeholder="Dr. name" autocomplete="off">
+                </div>
+                <div class="field">
+                    <label class="required" for="DOB">Date</label>
+                    <input type="date" id="DOB" class="auto-save">
+                </div>
+                <div class="field">
+                    <label class="required" for="age">Age</label>
+                    <input type="number" id="age" class="auto-save" min="0" max="120" placeholder="Years">
+                </div>
+                <div class="field">
+                    <label class="required" for="sex">Sex</label>
+                    <select id="sex" class="auto-save">
+                        <option value="" disabled selected>Select</option>
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="symptoms">Symptoms</label>
+                    <select id="symptoms" class="auto-save" multiple placeholder="Search and select symptoms"></select>
+                </div>
+                <div class="field">
+                    <label for="notes">Observation notes</label>
+                    <textarea id="notes" class="auto-save" rows="3" placeholder="Clinical notes"></textarea>
+                </div>
             </div>
         </aside>
 
-        <main class="main-content">
-            <div class="control-bar">
-                <div class="control-group-left">
-                    <select id="connType" class="conn-select">
-                        <option value="serial">🔌 USB Serial</option>
-                        <option value="ble">📶 Bluetooth (BLE)</option>
-                    </select>
-                    <button id="btnConnect" class="btn-connect" onclick="connectDevice()" disabled>
-                        <span>🔌</span> Connect
+        <main class="main">
+            <div class="toolbar">
+                <div class="group">
+                    <button id="drawerToggle" class="btn small" type="button" aria-controls="drawer" aria-expanded="true">
+                        <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
+                        <span class="label">Hide details</span>
                     </button>
-                    <button id="btnDisconnect" class="btn-disconnect" onclick="disconnectDevice()">
-                        <span>❌</span> Disconnect
-                    </button>
-                    <span id="statusBadge" class="badge off">DISCONNECTED</span>
-                    <span id="connectMsg" class="validation-msg">⚠ Fill form</span>
+                    <span id="patientChip" class="patient-chip" title="Patient being recorded"></span>
                 </div>
-                <div class="control-group-right">
-                    <div class="toggle-container">
-                        <span>Raw</span>
-                        <label class="switch">
-                            <input type="checkbox" id="viewToggle" onchange="toggleViewMode()" checked>
-                            <span class="slider"></span>
-                        </label>
-                        <span>Processed</span>
-                    </div>
-                    <span id="recordTimer" class="timer-box">00:00</span>
-                    <button id="btnRecord" class="btn-record" onclick="toggleRecording()" disabled>
-                        <span>⏺</span> Record
+
+                <div class="group">
+                    <select id="connType" aria-label="Connection type">
+                        <option value="serial">USB serial</option>
+                        <option value="ble">Bluetooth (BLE)</option>
+                    </select>
+                    <button id="btnConnect" class="btn primary" onclick="connectDevice()" disabled>
+                        <svg class="icon" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M7 8h10v4a5 5 0 0 1-10 0z"/><path d="M12 17v4"/></svg>Connect
                     </button>
-                    <button id="btnSave" class="btn-save" onclick="downloadJSON()" disabled>
-                        <span>💾</span> Save
+                    <button id="btnDisconnect" class="btn" onclick="disconnectDevice()" style="display:none">Disconnect</button>
+                    <span id="statusBadge" class="status off">Disconnected</span>
+                    <span id="connectMsg" class="hint">Complete the patient details to connect</span>
+                </div>
+
+                <div class="spacer"></div>
+
+                <div class="group">
+                    <label class="switch-row">Raw
+                        <span class="switch">
+                            <input type="checkbox" id="viewToggle" onchange="toggleViewMode()" checked aria-label="Show processed waveform">
+                            <span class="track"></span>
+                        </span>Processed
+                    </label>
+                    <span id="recordTimer" class="timer" title="Recording time">00:00</span>
+                    <button id="btnRecord" class="btn record" onclick="toggleRecording()" disabled><span class="dot"></span> Record</button>
+                    <button id="btnSave" class="btn" onclick="downloadJSON()" disabled>
+                        <svg class="icon" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>Save
                     </button>
                 </div>
             </div>
 
-            <div class="graphs-container">
-                <div class="graph-card">
-<div class="graph-title"><span>Vata</span><span style="color: var(--primary);">■</span></div>
-                    <div style="height: 162px;"><canvas id="chart1"></canvas></div>
+            <div class="signals">
+            <section class="signal" data-ch="0">
+                <div class="signal-id">
+                    <div class="signal-name">Vata</div>
+                    <div class="signal-readout">latest value<b id="live1">&ndash;</b></div>
                 </div>
-                <div class="graph-card">
-<div class="graph-title"><span>Pitta</span><span style="color: var(--success);">■</span></div>
-                    <div style="height: 162px;"><canvas id="chart2"></canvas></div>
+                <div class="plot">
+                    <div class="plot-head"><strong>Waveform</strong><span class="view-label">Processed: average removed</span></div>
+                    <div class="plot-body"><canvas id="chart1"></canvas><div class="plot-empty" id="empty1">No signal yet</div></div>
                 </div>
-                <div class="graph-card">
-<div class="graph-title"><span>Kapha</span><span style="color: var(--error);">■</span></div>
-                    <div style="height: 162px;"><canvas id="chart3"></canvas></div>
+                <div class="plot">
+                    <div class="plot-head"><strong>Spectrum</strong><span class="peak" id="peak1">waiting for data</span></div>
+                    <div class="plot-body"><canvas id="spec1"></canvas></div>
                 </div>
+            </section>
+            <section class="signal" data-ch="1">
+                <div class="signal-id">
+                    <div class="signal-name">Pitta</div>
+                    <div class="signal-readout">latest value<b id="live2">&ndash;</b></div>
+                </div>
+                <div class="plot">
+                    <div class="plot-head"><strong>Waveform</strong><span class="view-label">Processed: average removed</span></div>
+                    <div class="plot-body"><canvas id="chart2"></canvas><div class="plot-empty" id="empty2">No signal yet</div></div>
+                </div>
+                <div class="plot">
+                    <div class="plot-head"><strong>Spectrum</strong><span class="peak" id="peak2">waiting for data</span></div>
+                    <div class="plot-body"><canvas id="spec2"></canvas></div>
+                </div>
+            </section>
+            <section class="signal" data-ch="2">
+                <div class="signal-id">
+                    <div class="signal-name">Kapha</div>
+                    <div class="signal-readout">latest value<b id="live3">&ndash;</b></div>
+                </div>
+                <div class="plot">
+                    <div class="plot-head"><strong>Waveform</strong><span class="view-label">Processed: average removed</span></div>
+                    <div class="plot-body"><canvas id="chart3"></canvas><div class="plot-empty" id="empty3">No signal yet</div></div>
+                </div>
+                <div class="plot">
+                    <div class="plot-head"><strong>Spectrum</strong><span class="peak" id="peak3">waiting for data</span></div>
+                    <div class="plot-body"><canvas id="spec3"></canvas></div>
+                </div>
+            </section>
             </div>
         </main>
     </div>
@@ -695,7 +188,8 @@
         });
 
         // ==================== GLOBAL VARIABLES ====================
-        const RECORD_MAX_POINTS = 250;
+        const RECORD_WINDOW_SECONDS = 6;   // width of the live plots in real time, whatever the device sample rate
+        const RECORD_MAX_POINTS = 20000;   // safety limit on points kept per channel
         let recordPort;
         let recordReader;
         let recordIsConnected = false;
@@ -720,6 +214,9 @@
         let recordReconnectInterval = null;
         let recordIsManuallyDisconnected = false;
         let recordIsProcessedView = true;
+        const AUTO_HIDE_DETAILS_ON_CONNECT = true; // set to false to keep the patient details open after connecting
+        let recordDrawerAutoClosed = false;
+        const recordDrawer = PM.setupDrawer('layout', 'drawerToggle');
         let recordIsFemale = false; // true when patient sex is Female (exchanges Vata↔Kapha display)
 
         document.getElementById('DOB').valueAsDate = new Date();
@@ -739,13 +236,26 @@
             const btn = document.getElementById('btnConnect');
             const msg = document.getElementById('connectMsg');
             btn.disabled = !allFilled;
-            msg.style.display = allFilled ? 'none' : 'block';
+            msg.style.display = allFilled ? 'none' : 'inline';
         }
 
         document.querySelectorAll('.auto-save').forEach(el => {
             el.addEventListener('input', recordValidateForm);
             el.addEventListener('change', recordValidateForm);
+            el.addEventListener('input', recordUpdateChip);
+            el.addEventListener('change', recordUpdateChip);
         });
+
+        // One-line patient summary shown in the toolbar while the details panel is hidden
+        function recordUpdateChip() {
+            const name = document.getElementById('patientName').value.trim();
+            const age = document.getElementById('age').value.trim();
+            const sex = document.getElementById('sex').value;
+            const chip = document.getElementById('patientChip');
+            const text = [name, age ? age + ' y' : '', sex].filter(Boolean).join(', ');
+            chip.textContent = text;
+            chip.classList.toggle('has-data', text !== '');
+        }
 
         // ==================== SEX-DEPENDENT CHANNEL MAPPING ====================
         // For females, exchange Vata (channel 0) and Kapha (channel 2) on display.
@@ -754,24 +264,54 @@
         });
 
         // ==================== CHART SETUP ====================
-        function recordCreateChart(canvasId, color) {
-            const ctx = document.getElementById(canvasId).getContext('2d');
-            return new Chart(ctx, {
-                type: 'line',
-                data: { labels: [], datasets: [{ borderColor: color, borderWidth: 2, data: [], pointRadius: 0, tension: 0.1, fill: false }] },
-                options: {
-                    responsive: true, maintainAspectRatio: false, animation: false,
-                    plugins: { legend: { display: false } },
-                    scales: { x: { display: true, title: { display: true, text: 'Time (s)' }, ticks: { maxTicksLimit: 10 } }, y: { grace: '10%' } }
-                }
-            });
+        const recordCharts = [
+            PM.timeChart(document.getElementById('chart1'), '--vata'),
+            PM.timeChart(document.getElementById('chart2'), '--pitta'),
+            PM.timeChart(document.getElementById('chart3'), '--kapha')
+        ];
+        const recordSpecCharts = [
+            PM.spectrumChart(document.getElementById('spec1'), '--vata'),
+            PM.spectrumChart(document.getElementById('spec2'), '--pitta'),
+            PM.spectrumChart(document.getElementById('spec3'), '--kapha')
+        ];
+        const recordTimeBuf = [[], [], []]; // sample times (s) matching recordWindowBuffer
+        let recordRenderPending = false;
+        let recordLastSpectrum = 0;
+
+        function recordScheduleRender() {
+            if (recordRenderPending) return;
+            recordRenderPending = true;
+            requestAnimationFrame(recordRender);
         }
 
-        const recordCharts = [
-            recordCreateChart('chart1', '#2563eb'),
-            recordCreateChart('chart2', '#16a34a'),
-            recordCreateChart('chart3', '#dc2626')
-        ];
+        function recordRender() {
+            recordRenderPending = false;
+            recordCharts.forEach((c, i) => {
+                const tb = recordTimeBuf[i];
+                const tLast = tb.length ? tb[tb.length - 1] : 0;
+                PM.setTimeWindow(c, Math.max(0, tLast - RECORD_WINDOW_SECONDS), Math.max(RECORD_WINDOW_SECONDS, tLast));
+                c.update('none');
+            });
+            const now = performance.now();
+            if (now - recordLastSpectrum < 300) return; // spectra refresh about 3 times a second
+            recordLastSpectrum = now;
+            for (let i = 0; i < 3; i++) {
+                const buf = recordWindowBuffer[i];
+                if (buf.length) document.getElementById('live' + (i + 1)).textContent = Math.round(buf[buf.length - 1]).toLocaleString();
+                const spec = PM.spectrum(recordTimeBuf[i], buf);
+                PM.showSpectrum(recordSpecCharts[i], spec);
+                document.getElementById('peak' + (i + 1)).textContent = spec ? PM.peakText(PM.peak(spec)) : 'collecting data';
+            }
+        }
+
+        function recordClearPlots() {
+            for (let i = 0; i < 3; i++) {
+                recordWindowBuffer[i].length = 0;
+                recordTimeBuf[i].length = 0;
+                recordCharts[i].data.labels.length = 0;
+                recordCharts[i].data.datasets[0].data.length = 0;
+            }
+        }
 
         // ==================== CONNECTION DISPATCH ====================
         async function connectDevice() {
@@ -895,8 +435,8 @@
         function recordHandleUnexpectedDisconnect() {
             if (recordIsManuallyDisconnected) return;
             recordUpdateUIState(false);
-            document.getElementById("statusBadge").textContent = "DEVICE DISCONNECTED";
-            document.getElementById("statusBadge").className = "badge off";
+            document.getElementById("statusBadge").textContent = "Device lost, retrying";
+            document.getElementById("statusBadge").className = "status warn";
             recordStartReconnectLoop();
         }
 
@@ -947,19 +487,24 @@
             const statusBadge = document.getElementById('statusBadge');
             if (connected) {
                 recordConnectBtn.style.display = 'none';
-                recordDisconnectBtn.style.display = 'block';
-                statusBadge.className = "badge on";
-                statusBadge.innerText = "CONNECTED";
+                recordDisconnectBtn.style.display = 'inline-flex';
+                statusBadge.className = "status on";
+                statusBadge.innerText = "Connected";
                 recordInputs.forEach(input => { input.readOnly = true; input.disabled = true; input.classList.add('locked-input'); });
                 recordTomSelect.lock();
                 recordConnTypeSelect.disabled = true;
                 document.getElementById('btnRecord').disabled = false;
+                // Free up screen space once the details are locked in (the toolbar keeps a one-line summary)
+                if (AUTO_HIDE_DETAILS_ON_CONNECT && !recordDrawerAutoClosed) {
+                    recordDrawerAutoClosed = true;
+                    recordDrawer.close();
+                }
             } else {
-                recordConnectBtn.style.display = 'block';
+                recordConnectBtn.style.display = 'inline-flex';
                 recordConnectBtn.disabled = false;
                 recordDisconnectBtn.style.display = 'none';
-                statusBadge.className = "badge off";
-                statusBadge.innerText = "DISCONNECTED";
+                statusBadge.className = "status off";
+                statusBadge.innerText = "Disconnected";
                 recordInputs.forEach(input => { input.readOnly = false; input.disabled = false; input.classList.remove('locked-input'); });
                 recordTomSelect.unlock();
                 recordConnTypeSelect.disabled = false;
@@ -978,6 +523,17 @@
 
         function toggleViewMode() {
             recordIsProcessedView = document.getElementById('viewToggle').checked;
+            // switching view changes what the plotted values mean, so restart the waveform line
+            // from the stored raw window (the spectrum is unaffected)
+            recordCharts.forEach((chart, i) => {
+                const raw = recordWindowBuffer[i];
+                const mean = recordCalculateMean(raw);
+                chart.data.datasets[0].data = raw.map((v, k) => ({ x: recordTimeBuf[i][k], y: recordIsProcessedView ? v - mean : v }));
+            });
+            document.querySelectorAll('.view-label').forEach(el => {
+                el.textContent = recordIsProcessedView ? 'Processed: average removed' : 'Raw values';
+            });
+            recordScheduleRender();
         }
 
         // Channel map for the 3 graphs (Vata=Pitta=Kapha display order).
@@ -1007,21 +563,33 @@
                 const relativeSeconds = (espTimestamp - recordDataStartTime) / 1000;
                 const timeLabel = relativeSeconds.toFixed(2);
                 const channelMap = recordGetChannelMap();
+                // A new connection restarts the clock; start the plots afresh instead of mixing two timelines
+                const lastT = recordTimeBuf[0].length ? recordTimeBuf[0][recordTimeBuf[0].length - 1] : -Infinity;
+                if (relativeSeconds < lastT) recordClearPlots();
+
                 recordCharts.forEach((chart, i) => {
                     const sourceIdx = channelMap[i]; // which source channel this graph displays
                     const rawBuffer = recordWindowBuffer[i];
+                    const timeBuf = recordTimeBuf[i];
+                    const plotData = chart.data.datasets[0].data;
                     rawBuffer.push(currentCalibrated[sourceIdx]);
-                    if (rawBuffer.length > RECORD_MAX_POINTS) rawBuffer.shift();
+                    timeBuf.push(relativeSeconds);
+
                     let finalPlotValue = currentCalibrated[sourceIdx];
                     if (recordIsProcessedView) {
                         const baseline = recordCalculateMean(rawBuffer);
                         finalPlotValue = currentCalibrated[sourceIdx] - baseline;
                     }
-                    chart.data.datasets[0].data.push(finalPlotValue);
-                    chart.data.labels.push(timeLabel);
-                    if (chart.data.labels.length > RECORD_MAX_POINTS) { chart.data.datasets[0].data.shift(); chart.data.labels.shift(); }
-                    chart.update("none");
+                    plotData.push({ x: relativeSeconds, y: finalPlotValue });
+
+                    // keep a fixed span of real time, however many samples that is
+                    while (timeBuf.length > RECORD_MAX_POINTS || (timeBuf.length > 1 && relativeSeconds - timeBuf[0] > RECORD_WINDOW_SECONDS)) {
+                        rawBuffer.shift(); timeBuf.shift(); plotData.shift();
+                    }
+                    document.getElementById('empty' + (i + 1)).classList.add('hidden');
                 });
+                recordScheduleRender();
+
                 if (recordIsRecording) {
                     recordRecordedData.push({ timestamp: espTimestamp, relativeTime: relativeSeconds, rawValues: rawValues, calibratedValues: currentCalibrated });
                 }
@@ -1033,12 +601,14 @@
             recordIsRecording = !recordIsRecording;
             const btn = document.getElementById('btnRecord');
             const timerDisplay = document.getElementById('recordTimer');
+
             if (recordIsRecording) {
                 recordRecordedData = [];
-                btn.innerHTML = "<span>⏹</span> Stop";
-                btn.style.backgroundColor = "var(--error)";
+                btn.innerHTML = '<span class="dot"></span> Stop';
+                btn.classList.add('on');
                 recordRecordingStartTime = Date.now();
                 timerDisplay.textContent = "00:00";
+                document.getElementById('btnSave').disabled = true;
                 recordTimerInterval = setInterval(() => {
                     const elapsed = Date.now() - recordRecordingStartTime;
                     const minutes = Math.floor(elapsed / 60000);
@@ -1047,8 +617,8 @@
                 }, 1000);
             } else {
                 clearInterval(recordTimerInterval);
-                btn.innerHTML = "<span>⏺</span> Record";
-                btn.style.backgroundColor = "var(--success)";
+                btn.innerHTML = '<span class="dot"></span> Record';
+                btn.classList.remove('on');
                 document.getElementById('btnSave').disabled = false;
             }
         }
@@ -1074,35 +644,13 @@
             document.body.removeChild(link);
         }
 
-        // ==================== THEME TOGGLE ====================
-        function toggleTheme() {
-            const html = document.documentElement;
-            const current = html.getAttribute('data-theme') || 'light';
-            const next = current === 'dark' ? 'light' : 'dark';
-            html.setAttribute('data-theme', next);
-            const btn = document.getElementById('themeToggle');
-            if (btn) btn.textContent = next === 'dark' ? '☀️' : '🌙';
-            localStorage.setItem('theme', next);
-        }
-
-        // Apply saved theme preference immediately before rendering
-        (function() {
-            const saved = localStorage.getItem('theme');
-            if (saved === 'dark') {
-                document.documentElement.setAttribute('data-theme', 'dark');
-            }
-        })();
-
-        // Load saved theme preference
+        // ==================== START-UP ====================
         document.addEventListener('DOMContentLoaded', () => {
             recordValidateForm();
-            const saved = localStorage.getItem('theme');
-            if (saved === 'dark') {
-                const btn = document.getElementById('themeToggle');
-                if (btn) btn.textContent = '☀️';
-            }
+            recordUpdateChip();
         });
-    </script>
+    
+</script>
 </body>
-</html>
 
+</html>
