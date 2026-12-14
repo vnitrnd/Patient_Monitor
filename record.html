@@ -188,7 +188,8 @@
         });
 
         // ==================== GLOBAL VARIABLES ====================
-        const RECORD_MAX_POINTS = 250;
+        const RECORD_WINDOW_SECONDS = 6;   // width of the live plots in real time, whatever the device sample rate
+        const RECORD_MAX_POINTS = 20000;   // safety limit on points kept per channel
         let recordPort;
         let recordReader;
         let recordIsConnected = false;
@@ -285,7 +286,12 @@
 
         function recordRender() {
             recordRenderPending = false;
-            recordCharts.forEach(c => c.update('none'));
+            recordCharts.forEach((c, i) => {
+                const tb = recordTimeBuf[i];
+                const tLast = tb.length ? tb[tb.length - 1] : 0;
+                PM.setTimeWindow(c, Math.max(0, tLast - RECORD_WINDOW_SECONDS), Math.max(RECORD_WINDOW_SECONDS, tLast));
+                c.update('none');
+            });
             const now = performance.now();
             if (now - recordLastSpectrum < 300) return; // spectra refresh about 3 times a second
             recordLastSpectrum = now;
@@ -522,7 +528,7 @@
             recordCharts.forEach((chart, i) => {
                 const raw = recordWindowBuffer[i];
                 const mean = recordCalculateMean(raw);
-                chart.data.datasets[0].data = raw.map(v => recordIsProcessedView ? v - mean : v);
+                chart.data.datasets[0].data = raw.map((v, k) => ({ x: recordTimeBuf[i][k], y: recordIsProcessedView ? v - mean : v }));
             });
             document.querySelectorAll('.view-label').forEach(el => {
                 el.textContent = recordIsProcessedView ? 'Processed: average removed' : 'Raw values';
@@ -564,19 +570,22 @@
                 recordCharts.forEach((chart, i) => {
                     const sourceIdx = channelMap[i]; // which source channel this graph displays
                     const rawBuffer = recordWindowBuffer[i];
+                    const timeBuf = recordTimeBuf[i];
+                    const plotData = chart.data.datasets[0].data;
                     rawBuffer.push(currentCalibrated[sourceIdx]);
-                    recordTimeBuf[i].push(relativeSeconds);
-                    if (rawBuffer.length > RECORD_MAX_POINTS) { rawBuffer.shift(); recordTimeBuf[i].shift(); }
+                    timeBuf.push(relativeSeconds);
 
                     let finalPlotValue = currentCalibrated[sourceIdx];
                     if (recordIsProcessedView) {
                         const baseline = recordCalculateMean(rawBuffer);
                         finalPlotValue = currentCalibrated[sourceIdx] - baseline;
                     }
+                    plotData.push({ x: relativeSeconds, y: finalPlotValue });
 
-                    chart.data.datasets[0].data.push(finalPlotValue);
-                    chart.data.labels.push(timeLabel);
-                    if (chart.data.labels.length > RECORD_MAX_POINTS) { chart.data.datasets[0].data.shift(); chart.data.labels.shift(); }
+                    // keep a fixed span of real time, however many samples that is
+                    while (timeBuf.length > RECORD_MAX_POINTS || (timeBuf.length > 1 && relativeSeconds - timeBuf[0] > RECORD_WINDOW_SECONDS)) {
+                        rawBuffer.shift(); timeBuf.shift(); plotData.shift();
+                    }
                     document.getElementById('empty' + (i + 1)).classList.add('hidden');
                 });
                 recordScheduleRender();

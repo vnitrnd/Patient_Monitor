@@ -708,26 +708,28 @@ function rebuildBufferUpTo(frameIndex) {
 
             // Update charts with data only within the 5-second window
             charts.forEach((chart, i) => {
-                chart.data.labels.length = 0;
-                chart.data.datasets[0].data.length = 0;
-                const ts = [], vs = [];
+                const pts = [], ts = [], vs = [];
 
                 for (let j = startIndex; j <= currentFrame; j++) {
                     const p = recordedData[j];
                     const calVals = p.calibratedValues || p.rawValues || [0, 0, 0];
                     let plotVal = calVals[i];
 
-                    if (isProcessedView && j >= 1) {
+                    if (isProcessedView) {
                         // baseline = mean of every sample from the start of the recording up to this one
                         plotVal = calVals[i] - prefixSums[i][j + 1] / (j + 1);
                     }
 
-                    chart.data.labels.push(p.relativeTime.toFixed(2));
-                    chart.data.datasets[0].data.push(plotVal);
+                    pts.push({ x: p.relativeTime, y: plotVal });
                     ts.push(p.relativeTime);
                     vs.push(calVals[i]);
                 }
 
+                chart.data.datasets[0].data = pts;
+                // x axis shows exactly WINDOW_SECONDS of real time ending at the current sample
+                const t0 = recordedData[0].relativeTime;
+                const xMin = windowStart < t0 ? t0 : windowStart;
+                PM.setTimeWindow(chart, xMin, xMin + WINDOW_SECONDS);
                 chart.update('none');
 
                 // Spectrum of the same 5-second window

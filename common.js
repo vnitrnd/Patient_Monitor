@@ -23,6 +23,7 @@ function toggleTheme() {
 /* ---------- Spectrum maths ---------- */
 const PM = (function () {
     const registry = [];
+    const MAX_SPECTRUM_HZ = 40; // spectrum shows 0 to min(this, half the measured sample rate)
 
     function cssVar(name) {
         return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -71,12 +72,25 @@ const PM = (function () {
         if (n < 24) return null;
         const t0 = ts[0], T = ts[n - 1] - t0;
         if (!(T > 0.5)) return null;
-        const fs = (n - 1) / T;
+        // Typical sample interval from the real timestamps. Gaps (dropped packets, pauses) are
+        // ignored for this estimate, so they do not distort the frequency range; they are still
+        // bridged by interpolation, because nothing was measured there.
+        const dts = [];
+        for (let k = 1; k < n; k++) { const d = ts[k] - ts[k - 1]; if (d > 0) dts.push(d); }
+        if (dts.length < 8) return null;
+        const sorted = Float64Array.from(dts).sort();
+        const med = sorted[sorted.length >> 1];
+        let dsum = 0, dcnt = 0;
+        for (const d of dts) if (d <= 3 * med) { dsum += d; dcnt++; }
+        const dt = dsum / dcnt;
+        const fs = 1 / dt;
+        const N = Math.max(24, Math.round(T / dt) + 1);
 
-        const y = new Float64Array(n);
+        // resample onto an even grid using the real timestamps
+        const y = new Float64Array(N);
         let j = 0;
-        for (let k = 0; k < n; k++) {
-            const t = t0 + (k * T) / (n - 1);
+        for (let k = 0; k < N; k++) {
+            const t = t0 + (k * T) / (N - 1);
             while (j < n - 2 && ts[j + 1] < t) j++;
             const span = ts[j + 1] - ts[j];
             const u = span > 0 ? Math.min(1, Math.max(0, (t - ts[j]) / span)) : 0;
@@ -85,23 +99,23 @@ const PM = (function () {
 
         // least-squares line removal
         let sx = 0, sy = 0, sxx = 0, sxy = 0;
-        for (let k = 0; k < n; k++) { sx += k; sy += y[k]; sxx += k * k; sxy += k * y[k]; }
-        const den = n * sxx - sx * sx;
-        const m = den ? (n * sxy - sx * sy) / den : 0;
-        const c = (sy - m * sx) / n;
+        for (let k = 0; k < N; k++) { sx += k; sy += y[k]; sxx += k * k; sxy += k * y[k]; }
+        const den = N * sxx - sx * sx;
+        const m = den ? (N * sxy - sx * sy) / den : 0;
+        const c = (sy - m * sx) / N;
 
         let nfft = 1024;
-        while (nfft < n * 2) nfft <<= 1;
+        while (nfft < N * 2) nfft <<= 1;
         const re = new Float64Array(nfft), im = new Float64Array(nfft);
         let wsum = 0;
-        for (let k = 0; k < n; k++) {
-            const w = 0.5 - 0.5 * Math.cos((2 * Math.PI * k) / (n - 1));
+        for (let k = 0; k < N; k++) {
+            const w = 0.5 - 0.5 * Math.cos((2 * Math.PI * k) / (N - 1));
             re[k] = (y[k] - (m * k + c)) * w;
             wsum += w;
         }
         fft(re, im);
 
-        const fmax = Math.min(fs / 2, fmaxCap || 25);
+        const fmax = Math.min(fs / 2, fmaxCap || MAX_SPECTRUM_HZ);
         const bins = Math.floor((fmax * nfft) / fs);
         const f = new Float32Array(bins + 1), a = new Float32Array(bins + 1);
         for (let k = 0; k <= bins; k++) {
@@ -129,6 +143,9 @@ const PM = (function () {
     }
 
     /* ---------- Chart.js factories ---------- */
+    const GAP_SECONDS = 0.25;
+    function xOf(pt) { return pt.parsed && typeof pt.parsed.x === 'number' ? pt.parsed.x : pt.raw.x; }
+
     function applyDefaults() {
         if (!window.Chart) return;
         Chart.defaults.font.family = "'Instrument Sans', system-ui, sans-serif";
@@ -150,12 +167,17 @@ const PM = (function () {
         const color = cssVar(colorVar);
         const chart = new Chart(canvas.getContext('2d'), {
             type: 'line',
-            data: { labels: [], datasets: [{ data: [], borderColor: color, borderWidth: 1.8, pointRadius: 0, tension: 0.12, fill: false }] },
+            // points are {x: seconds, y: value}, placed at their real timestamps (no assumed sample spacing)
+            data: { labels: [], datasets: [{
+                data: [], parsing: false, normalized: true, borderColor: color, borderWidth: 1.8, pointRadius: 0, tension: 0, fill: false,
+                // do not draw a line across a stall in the data: nothing was measured there
+                segment: { borderColor: ctx => (xOf(ctx.p1) - xOf(ctx.p0) > GAP_SECONDS ? 'transparent' : undefined) }
+            }] },
             options: {
                 responsive: true, maintainAspectRatio: false, animation: false,
                 layout: { padding: { right: 6 } },
                 plugins: { legend: { display: false }, tooltip: { enabled: false } },
-                scales: { x: axisStyle('Time (s)'), y: Object.assign(axisStyle(''), { grace: '12%' }) }
+                scales: { x: Object.assign(axisStyle('Time (s)'), { type: 'linear', min: 0, max: 6 }), y: Object.assign(axisStyle(''), { grace: '12%' }) }
             }
         });
         registry.push({ chart, colorVar, kind: 'time', title: 'Time (s)' });
@@ -182,6 +204,12 @@ const PM = (function () {
         return chart;
     }
 
+    /* Fix the visible time span of a waveform chart. */
+    function setTimeWindow(chart, min, max) {
+        chart.options.scales.x.min = min;
+        chart.options.scales.x.max = max;
+    }
+
     /* Push a computed spectrum into a spectrum chart. */
     function showSpectrum(chart, spec) {
         const ds = chart.data.datasets[0];
@@ -189,7 +217,7 @@ const PM = (function () {
         const pts = new Array(spec.f.length);
         for (let k = 0; k < pts.length; k++) pts[k] = { x: spec.f[k], y: spec.a[k] };
         ds.data = pts;
-        chart.options.scales.x.max = Math.round(spec.f[spec.f.length - 1] * 10) / 10;
+        chart.options.scales.x.max = Math.ceil(spec.f[spec.f.length - 1] * 10 - 1e-6) / 10;
         chart.update('none');
     }
 
@@ -233,5 +261,5 @@ const PM = (function () {
         return { open: () => set(true), close: () => set(false), isOpen: () => layout.dataset.drawer !== 'closed' };
     }
 
-    return { cssVar, fft, spectrum, peak, timeChart, spectrumChart, showSpectrum, peakText, restyleCharts, setupDrawer };
+    return { cssVar, fft, spectrum, peak, setTimeWindow, timeChart, spectrumChart, showSpectrum, peakText, restyleCharts, setupDrawer };
 })();
